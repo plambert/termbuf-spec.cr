@@ -1,3 +1,5 @@
+require "./look"
+
 module TermBuf::Spec
   # A colour the emulator resolved for itself.
   #
@@ -81,6 +83,15 @@ module TermBuf::Spec
       !(foreground.nil? && background.nil? && underline_color.nil? &&
         !bold? && !italic? && !faint? && !blink? && !inverse? &&
         !invisible? && !strikethrough? && !overline? && underline.zero?)
+    end
+
+    # How the cell looks, for comparing against `Session#look`.
+    def look : Look
+      Look.new foreground: foreground, background: background,
+        underline_color: underline_color, underline: underline,
+        bold: bold?, italic: italic?, faint: faint?, blink: blink?,
+        inverse: inverse?, invisible: invisible?,
+        strikethrough: strikethrough?, overline: overline?
     end
 
     # Whether the cell has nothing in it. The second half of a wide character

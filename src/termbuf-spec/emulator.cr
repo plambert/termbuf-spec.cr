@@ -153,6 +153,17 @@ module TermBuf::Spec
       screen[row * @columns + column]
     end
 
+    # The 256 colour palette in force, OSC 4 changes included. This is what a
+    # palette index on a cell resolves through.
+    def palette : Array(Color)
+      entries = StaticArray(LibGhosttyVt::ColorRgb, 256).new LibGhosttyVt::ColorRgb.new
+      Emulator.check LibGhosttyVt.terminal_get(@handle,
+        LibGhosttyVt::TerminalData::ColorPalette, entries.to_unsafe.as(Void*)),
+        "could not read the palette"
+
+      entries.map { |entry| Color.new entry.r, entry.g, entry.b }.to_a
+    end
+
     # Whether the application has asked for bracketed paste, which is the
     # terminal's own mode 2004.
     def bracketed_paste? : Bool
@@ -247,6 +258,7 @@ module TermBuf::Spec
 
     private def read_screen : Array(Cell)
       state = refresh
+      palette = self.palette
 
       cells = Array(Cell).new @columns * @rows
 
@@ -270,7 +282,7 @@ module TermBuf::Spec
 
           @columns.times do |column|
             result = LibGhosttyVt.render_state_row_cells_select row_cells, column.to_u16
-            cells << (result.success? ? read_cell(row_cells) : Cell.new(" "))
+            cells << (result.success? ? read_cell(row_cells, palette) : Cell.new(" "))
           end
         end
       ensure
@@ -288,7 +300,8 @@ module TermBuf::Spec
     end
 
     # One cell, from wherever the cell iterator is standing.
-    private def read_cell(cells : LibGhosttyVt::RenderStateRowCells) : Cell
+    private def read_cell(cells : LibGhosttyVt::RenderStateRowCells,
+                          palette : Array(Color)) : Cell
       text = grapheme cells
       style = LibGhosttyVt::Style.new
       style.size = sizeof(LibGhosttyVt::Style).to_u64
@@ -299,7 +312,7 @@ module TermBuf::Spec
       Cell.new text,
         foreground: resolved(cells, LibGhosttyVt::RenderStateRowCellsData::FgColor),
         background: resolved(cells, LibGhosttyVt::RenderStateRowCellsData::BgColor),
-        underline_color: nil,
+        underline_color: resolved(style.underline_color, palette),
         bold: style.bold,
         italic: style.italic,
         faint: style.faint,
@@ -352,6 +365,19 @@ module TermBuf::Spec
       return unless result.success?
 
       Color.new rgb.r, rgb.g, rgb.b
+    end
+
+    # A style colour resolved through *palette*. The render state resolves the
+    # foreground and background but not the underline colour, so this one is
+    # looked up here.
+    private def resolved(color : LibGhosttyVt::StyleColor, palette : Array(Color)) : Color?
+      case color.tag
+      in .none?    then nil
+      in .palette? then palette[color.value.palette]
+      in .rgb?
+        rgb = color.value.rgb
+        Color.new rgb.r, rgb.g, rgb.b
+      end
     end
 
     # The render state, brought up to date with the terminal if anything has

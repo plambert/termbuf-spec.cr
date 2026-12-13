@@ -126,6 +126,7 @@ screen.includes? "hello"    # whether it is anywhere on the screen
 screen.find "hello"         # {row, column} of the first match, or nil
 screen.find! "hello"        # the same, raising with the screen in the message
 screen.find_all "hello"     # every match
+screen.cell_at "hello"      # the cell the first match starts in, raising like find!
 screen.columns              # 80
 screen.rows                 # 24
 ```
@@ -162,6 +163,38 @@ foreground reports `nil` and `bold?`.
 cell.foreground.should eq TermBuf::Spec::Color.new(255, 0, 0)
 cell.foreground.should eq TermBuf::Spec::Color.parse("#ff0000")
 ```
+
+### Comparing a style
+
+A spec usually knows the `TermBuf::Style` it drew with, not the colour that
+reached the cell. `session.look` turns one into the other, and `cell.look` gives
+the same fields from the cell, so the two compare with `eq`.
+
+```crystal
+style = TermBuf::Style::DEFAULT.fg(TermBuf::Color.rgb(250, 10, 10)).bold
+cell = session.screen.cell_at "Name"
+
+cell.look.should eq session.look(style)
+session.shown(TermBuf::Color.indexed(1))   # what palette entry 1 is now, or nil
+```
+
+`session.look` narrows the style the way the painter does. RGB steps down to 256
+or 16 colours on a terminal without truecolor, a bright foreground becomes its
+base colour plus bold on a terminal without bright colours, and attributes the
+terminal cannot do are dropped. Colours then resolve through the emulator's
+palette as it is now, so an OSC 4 change the application made counts.
+
+A look names only what differs from an unstyled cell, so a failed `eq` shows
+which field is wrong.
+
+```text
+  actual: Look(foreground: #cc6666)
+expected: Look(foreground: #cc6666, bold)
+```
+
+Reverse is a flag, and the colours are not swapped, which is what the emulator
+reports too. Both blinks read as `blink?`, and conceal as `invisible?`.
+Superscript, subscript and links have no field on a cell and are left out.
 
 ## Reading the pictures
 

@@ -92,6 +92,12 @@ module TermBuf::Spec
         MESSAGE
     end
 
+    # The cell where *needle* starts, raising as `#find!` does when it is not
+    # on the screen.
+    def cell_at(needle : String) : Cell
+      cell(*find!(needle))
+    end
+
     # Every place *needle* appears.
     def find_all(needle : String) : Array({Int32, Int32})
       found = [] of {Int32, Int32}
