@@ -27,7 +27,7 @@ dependencies:
     version: "~> 5.0"
   termbuf:
     github: plambert/termbuf.cr
-    version: "~> 0.8"
+    version: "~> 0.12"
   termbuf-input:
     github: plambert/termbuf-input.cr
     version: "~> 0.6"

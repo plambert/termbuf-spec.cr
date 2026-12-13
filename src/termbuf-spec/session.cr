@@ -158,17 +158,17 @@ module TermBuf::Spec
 
     # What this session's emulator would hold for a cell drawn in *style*.
     #
-    # The style is narrowed first, by the same encoder logic the painter uses:
-    # RGB stepped down to 256 or 16 colours, a bright foreground turned into
-    # its base colour plus bold, attributes the terminal lacks dropped. Colours
-    # then resolve through the emulator's palette as it stands, so an OSC 4
-    # change counts. Compare it against `Cell#look`.
+    # `TermBuf::Terminal#effective` narrows the style first, as the painter
+    # does. RGB steps down to 256 or 16 colours, a bright foreground becomes
+    # its base colour plus bold, and attributes the terminal lacks are dropped.
+    # Colours then resolve through the emulator's palette as it stands, so an
+    # OSC 4 change counts. Compare the result against `Cell#look`.
     #
     # Superscript, subscript and the link have nowhere to go on a cell and are
     # left out. Reverse stays a flag and the colours are not swapped, which is
     # what a cell reports too.
     def look(style : TermBuf::Style) : Look
-      narrowed = narrow style
+      narrowed = @terminal.effective style
       palette = @emulator.palette
       attributes = narrowed.attributes
 
@@ -189,20 +189,7 @@ module TermBuf::Spec
     # What this session's emulator would show for *color*, narrowed and
     # resolved the way `#look` does it, or `nil` for the terminal's default.
     def shown(color : TermBuf::Color) : Color?
-      resolve narrow(TermBuf::Style::DEFAULT.fg(color)).foreground, @emulator.palette
-    end
-
-    # *style* as the terminal's capabilities let the painter emit it.
-    #
-    # Terminal keeps its own encoder private, so this one is built from the
-    # same capabilities and rebuilt when they change.
-    private def narrow(style : TermBuf::Style) : TermBuf::Style
-      narrower = @narrower
-      unless narrower && narrower.capabilities == @terminal.capabilities
-        narrower = @narrower = TermBuf::Encoder.new(@styles, @terminal.capabilities, @columns, @rows)
-      end
-
-      narrower.effective @styles.id(style)
+      resolve @terminal.effective(TermBuf::Style::DEFAULT.fg(color)).foreground, @emulator.palette
     end
 
     private def resolve(color : TermBuf::Color, palette : Array(Color)) : Color?
@@ -357,8 +344,6 @@ module TermBuf::Spec
 
     @closed = false
     @reader : IO::FileDescriptor
-    @styles = TermBuf::StyleTable.new
-    @narrower : TermBuf::Encoder? = nil
 
     # Raised when the application does not settle inside the deadline.
     class Timeout < Exception
