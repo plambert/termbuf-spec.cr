@@ -17,7 +17,7 @@ Add it as a development dependency:
 development_dependencies:
   termbuf-spec:
     github: plambert/termbuf-spec.cr
-    version: "~> 0.6"
+    version: "~> 0.7"
 ```
 
 Then `shards install`. Require it from your spec helper:
@@ -90,6 +90,10 @@ before the spec asserts anything.
 | `session.press "Ctrl+W"` | one key, named as `TermBuf::Key.parse` names it |
 | `session.paste "text"` | a paste, bracketed if the application asked for that |
 | `session.bytes "\e[5~"` | exactly those bytes |
+
+These only write the input and do not step. The application sees it at the
+next `#step`, or `#events` without a widget tree, so a spec can send several
+keys within one turn.
 
 `#type` and `#press` go through Ghostty's own key encoder, synchronised to the
 emulator before every keystroke. The bytes are the ones Ghostty would send

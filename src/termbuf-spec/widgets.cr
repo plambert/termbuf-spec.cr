@@ -70,8 +70,8 @@ module TermBuf::Spec
       handled
     end
 
-    # Steps until *times* rounds have each handled nothing, for the cases where
-    # one round arms work that the next one does.
+    # Steps *times* times and answers how many events those turns handled in
+    # all, for the cases where one turn arms work that the next one does.
     def step(times : Int32) : Int32
       times.times.sum { step }
     end

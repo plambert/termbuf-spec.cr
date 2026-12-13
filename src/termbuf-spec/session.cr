@@ -160,6 +160,9 @@ module TermBuf::Spec
     #
     # The escape hatch under `#type` and `#press`, for a spec that means to
     # send a specific sequence rather than a keystroke.
+    #
+    # Only writes the input. The application sees it at the next `#step` or
+    # `#events`, so a spec can send several keys within one turn.
     def bytes(slice : Bytes) : Nil
       @keyboard.write slice
       @keyboard.flush
@@ -176,12 +179,18 @@ module TermBuf::Spec
     # The encoder is synchronised to the emulator before every keystroke, so an
     # application that has turned on the Kitty keyboard protocol is typed at in
     # that protocol without the spec having to know.
+    #
+    # Only writes the input. The application sees it at the next `#step` or
+    # `#events`, so a spec can send several keys within one turn.
     def type(text : String) : Nil
       @emulator.keys.type(text) { |encoded| bytes encoded }
     end
 
     # Presses one key, named the way `TermBuf::Key.parse` names it: `"Enter"`,
     # `"Ctrl+W"`, `"Shift+Tab"`, `"Alt+Left"`.
+    #
+    # Only writes the input. The application sees it at the next `#step` or
+    # `#events`, so a spec can send several keys within one turn.
     def press(key : String) : Nil
       bytes @emulator.keys.encode(key)
     end
@@ -194,6 +203,9 @@ module TermBuf::Spec
     # Pastes *text*, bracketed when the application has asked for bracketed
     # paste and plain when it has not, which is the decision a terminal makes
     # rather than the person pasting.
+    #
+    # Only writes the input. The application sees it at the next `#step` or
+    # `#events`, so a spec can send several keys within one turn.
     def paste(text : String) : Nil
       bytes @emulator.paste(text)
     end
