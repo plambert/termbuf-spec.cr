@@ -88,12 +88,12 @@ jobs:
       matrix:
         include:
           - platform: darwin-aarch64
-            runs-on: macos-14
+            runs-on: macos-15
           # Built on the aarch64 runner rather than on macos-13. That runner
           # class is deprecated and its queue is long. Zig cross compiles it
           # from the same source in the same job time.
           - platform: darwin-x86_64
-            runs-on: macos-14
+            runs-on: macos-15
             target: x86_64-macos
           - platform: linux-x86_64
             runs-on: ubuntu-latest
